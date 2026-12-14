@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOSDUMA — OBS TikTok Overlay</title>
+<style>
+  :root {
+    --red: #ff2638;
+    --red-dim: rgba(255,38,56,.42);
+    --silver: #c5c9cf;
+    --muted: #747b85;
+    --black: #090a0d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:transparent; }
+  body { font-family: "Arial Narrow", "Roboto Condensed", Arial, sans-serif; color:#f2f3f5; }
+  .overlay { position:relative; width:1080px; height:1920px; overflow:hidden; background:transparent; }
+  .grain { position:absolute; inset:0; pointer-events:none; opacity:.12;
+    background: repeating-linear-gradient(0deg, transparent 0 5px, rgba(190,195,205,.12) 6px, transparent 7px);
+    mix-blend-mode:screen; }
+  .topline { position:absolute; top:58px; left:58px; right:58px; height:3px; background:#343840; }
+  .topline:after { content:""; display:block; width:27%; height:3px; background:var(--red);
+    box-shadow:0 0 14px var(--red); animation: sweep 4s ease-in-out infinite alternate; }
+  .brand { position:absolute; top:88px; left:58px; }
+  .eyebrow { color:var(--silver); font-size:21px; letter-spacing:7px; font-weight:700; }
+  .name { margin-top:10px; font-size:88px; line-height:.95; font-weight:1000; letter-spacing:2px;
+    font-style:italic; text-shadow:3px 3px 0 #202228; }
+  .name span { color:var(--red); }
+  .subtitle { margin-top:18px; color:#969ca5; font-size:20px; letter-spacing:5px; }
+  .crown { position:absolute; top:112px; right:68px; width:82px; height:62px; }
+  .crown path { fill:none; stroke:var(--red); stroke-width:4; stroke-linejoin:round; }
+  .status { position:absolute; top:270px; left:58px; display:flex; align-items:center; gap:12px;
+    color:#c8ccd2; font-size:17px; letter-spacing:4px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 12px var(--red);
+    animation: blink 1.6s steps(2,end) infinite; }
+  .cam { position:absolute; top:310px; right:58px; width:320px; height:220px;
+    border:2px solid var(--silver); background:rgba(10,11,14,.2); }
+  .cam:before, .cam:after, .game:before, .game:after {
+    content:""; position:absolute; width:30px; height:30px; border-color:var(--red); border-style:solid;
+  }
+  .cam:before { top:-2px; left:-2px; border-width:4px 0 0 4px; }
+  .cam:after { bottom:-2px; right:-2px; border-width:0 4px 4px 0; }
+  .cam-label { position:absolute; top:-30px; left:0; color:var(--red); font-size:17px; letter-spacing:4px; font-weight:800; }
+  .cam-inner { position:absolute; inset:12px; border:1px dashed rgba(197,201,207,.25); display:flex;
+    align-items:center; justify-content:center; color:rgba(220,223,229,.45); font-size:15px; letter-spacing:4px; }
+  .game { position:absolute; left:42px; right:42px; top:590px; height:1010px;
+    border:2px solid rgba(197,201,207,.62); background:rgba(5,6,8,.08); }
+  .game:before { top:-2px; left:-2px; border-width:4px 0 0 4px; }
+  .game:after { bottom:-2px; right:-2px; border-width:0 4px 4px 0; }
+  .game-tag { position:absolute; top:-31px; left:0; display:flex; gap:14px; align-items:center;
+    color:#d5d8dd; font-size:17px; letter-spacing:4px; font-weight:800; }
+  .game-tag b { color:var(--red); }
+  .side-mark { position:absolute; top:48%; left:-27px; width:52px; height:3px; background:var(--red);
+    box-shadow:0 0 12px var(--red); }
+  .side-mark.right { left:auto; right:-27px; }
+  .sweep-line { position:absolute; left:0; right:0; height:2px; top:0;
+    background:linear-gradient(90deg, transparent, var(--red), transparent); opacity:.8;
+    animation: scan 6s linear infinite; }
+  .footer-line { position:absolute; left:58px; right:58px; top:1660px; height:1px; background:#3b3f47; }
+  .footer-line:after { content:""; display:block; height:2px; width:120px; background:var(--red);
+    box-shadow:0 0 10px var(--red); }
+  .telegram { position:absolute; left:58px; right:58px; top:1700px; display:flex; align-items:center; gap:20px; }
+  .tg-icon { width:52px; height:52px; border:1px solid var(--red); display:flex; align-items:center; justify-content:center;
+    color:var(--red); font-size:24px; font-weight:900; transform:skew(-8deg); }
+  .tg-small { color:#9298a2; font-size:16px; letter-spacing:5px; }
+  .tg-name { margin-top:5px; font-size:31px; font-weight:900; letter-spacing:2px; }
+  .tg-name span { color:var(--red); }
+  .game-labels { position:absolute; bottom:70px; left:58px; right:58px; display:flex; justify-content:space-between;
+    color:#727983; font-size:16px; letter-spacing:4px; }
+  .game-labels strong { color:#c4c8ce; font-weight:700; }
+  .corner { position:absolute; bottom:35px; left:58px; width:42px; height:3px; background:var(--red); }
+  .corner.r { left:auto; right:58px; }
+  @keyframes blink { 50% { opacity:.25; } }
+  @keyframes sweep { from { transform:translateX(0); } to { transform:translateX(260%); } }
+  @keyframes scan { 0% { transform:translateY(0); opacity:0; } 10% { opacity:.8; } 90% { opacity:.5; } 100% { transform:translateY(1008px); opacity:0; } }
+</style>
+</head>
+<body>
+<div class="overlay">
+  <div class="topline"></div>
+  <header class="brand">
+    <div class="eyebrow">TACTICAL STREAM / 01</div>
+    <div class="name">GOS<span>DUMA</span></div>
+    <div class="subtitle">PUBG MOBILE&nbsp; • &nbsp;METRO ROYALE</div>
+  </header>
+  <svg class="crown" viewBox="0 0 100 70" aria-hidden="true"><path d="M8 15 L27 34 L42 7 L57 34 L78 12 L72 52 L17 52 Z M17 62 H72"/></svg>
+  <div class="status"><span class="dot"></span> LIVE / READY</div>
+
+  <section class="cam">
+    <div class="cam-label">01 / WEBCAM</div>
+    <div class="cam-inner">WEBCAM AREA</div>
+  </section>
+
+  <section class="game">
+    <div class="game-tag"><b>02</b> GAMEPLAY / METRO ROYALE</div>
+    <div class="side-mark"></div><div class="side-mark right"></div>
+    <div class="sweep-line"></div>
+  </section>
+
+  <div class="footer-line"></div>
+  <div class="telegram">
+    <div class="tg-icon">➤</div>
+    <div>
+      <div class="tg-small">TELEGRAM CHANNEL</div>
+      <div class="tg-name">ТГК <span>GOSDUMA_METRO</span></div>
+    </div>
+  </div>
+  <div class="game-labels"><span><strong>PUBG</strong> / BATTLE ROYALE</span><span>METRO ROYALE / <strong>EXTRACTION</strong></span></div>
+  <div class="corner"></div><div class="corner r"></div>
+  <div class="grain"></div>
+</div>
+</body>
+</html>
